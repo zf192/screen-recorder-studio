@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>选择区域</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: transparent; cursor: crosshair;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas { position: absolute; top: 0; left: 0; }
+  #hint {
+    position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 19, 28, .92); color: #e8ecf5;
+    padding: 12px 22px; border-radius: 10px; font-size: 14px;
+    border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 8px 30px rgba(0,0,0,.45);
+    pointer-events: none; letter-spacing: .3px;
+  }
+  #hint b { color: #5b9dff; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="hint">按住鼠标左键拖拽框选录制区域 &nbsp;·&nbsp; 按 <b>Esc</b> 取消</div>
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+
+  const offsetX = window.screenX || 0;
+  const offsetY = window.screenY || 0;
+
+  let start = null, current = null, dragging = false;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(0, 0, W, H);
+    if (start && current) {
+      const x = Math.min(start.x, current.x);
+      const y = Math.min(start.y, current.y);
+      const w = Math.abs(current.x - start.x);
+      const h = Math.abs(current.y - start.y);
+      ctx.clearRect(x, y, w, h);
+      ctx.strokeStyle = '#5b9dff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.5)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+      const label = `${Math.round(w)} × ${Math.round(h)}`;
+      ctx.font = '13px "Segoe UI", sans-serif';
+      const tw = ctx.measureText(label).width + 16;
+      const lx = Math.min(x, W - tw - 4);
+      const ly = y > 26 ? y - 26 : y + 4;
+      ctx.fillStyle = 'rgba(20, 24, 34, .95)';
+      ctx.fillRect(lx, ly, tw, 22);
+      ctx.fillStyle = '#eaf1ff';
+      ctx.fillText(label, lx + 8, ly + 15);
+    }
+  }
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    start = { x: e.clientX, y: e.clientY };
+    current = { ...start };
+    dragging = true;
+    document.getElementById('hint').style.display = 'none';
+    draw();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    current = { x: e.clientX, y: e.clientY };
+    draw();
+  });
+
+  document.addEventListener('mouseup', (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const x = Math.min(start.x, e.clientX);
+    const y = Math.min(start.y, e.clientY);
+    const w = Math.abs(e.clientX - start.x);
+    const h = Math.abs(e.clientY - start.y);
+    if (w < 20 || h < 20) { window.api.region.cancel(); return; }
+    window.api.region.done({
+      x: Math.round(x + offsetX),
+      y: Math.round(y + offsetY),
+      width: Math.round(w),
+      height: Math.round(h)
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.api.region.cancel();
+  });
+
+  draw();
+</script>
+</body>
+</html>

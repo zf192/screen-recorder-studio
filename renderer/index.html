@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>录屏工作室</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- 标题栏 -->
+  <header class="titlebar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span class="brand-name">录屏工作室</span>
+      <span class="brand-ver">v1.0</span>
+    </div>
+    <div class="window-controls">
+      <button class="wc" id="win-min" title="最小化"><span>—</span></button>
+      <button class="wc" id="win-max" title="最大化"><span>□</span></button>
+      <button class="wc wc-close" id="win-close" title="关闭"><span>×</span></button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- 侧边栏 -->
+    <nav class="sidebar">
+      <div class="nav-item active" data-page="record">
+        <span class="nav-ico">◉</span><span>录制台</span>
+      </div>
+      <div class="nav-item" data-page="capture">
+        <span class="nav-ico">▣</span><span>截图</span>
+      </div>
+      <div class="nav-item" data-page="library">
+        <span class="nav-ico">▤</span><span>文件库</span>
+        <span class="nav-count" id="history-count">0</span>
+      </div>
+      <div class="nav-spacer"></div>
+      <div class="nav-item" data-page="settings">
+        <span class="nav-ico">⚙</span><span>设置</span>
+      </div>
+    </nav>
+
+    <!-- 内容区 -->
+    <main class="content">
+      <!-- ============ 录制台 ============ -->
+      <section class="page active" id="page-record">
+        <div class="page-head">
+          <div>
+            <h1>录制台</h1>
+            <p class="subtitle">捕获屏幕与声音，一键生成视频或 GIF</p>
+          </div>
+          <div class="status-chip" id="engine-chip"><span class="dot"></span><span id="engine-text">检测中…</span></div>
+        </div>
+
+        <div class="record-layout">
+          <div class="col-main">
+            <!-- 捕获模式 -->
+            <div class="card">
+              <div class="card-title">捕获模式</div>
+              <div class="mode-grid">
+                <button class="mode-card active" data-mode="fullscreen">
+                  <span class="mode-ico">▣</span>
+                  <span class="mode-name">全屏</span>
+                  <span class="mode-desc">录制整个桌面</span>
+                </button>
+                <button class="mode-card" data-mode="region">
+                  <span class="mode-ico">⌗</span>
+                  <span class="mode-name">自定义区域</span>
+                  <span class="mode-desc">拖拽框选范围</span>
+                </button>
+                <button class="mode-card" data-mode="display">
+                  <span class="mode-ico">▥</span>
+                  <span class="mode-name">指定显示器</span>
+                  <span class="mode-desc">选择单块屏幕</span>
+                </button>
+              </div>
+              <div class="region-row" id="region-row" style="display:none">
+                <span id="region-info">尚未选择区域</span>
+                <button class="btn btn-ghost btn-sm" id="btn-region">重新框选</button>
+              </div>
+              <div class="display-row" id="display-row" style="display:none">
+                <select id="display-select" class="select"></select>
+              </div>
+            </div>
+
+            <!-- 录制控制 -->
+            <div class="card control-card">
+              <div class="card-title">录制控制</div>
+              <div class="control-stage">
+                <div class="stage-ring" id="stage-ring">
+                  <span id="stage-icon">●</span>
+                </div>
+                <div class="stage-info">
+                  <div class="stage-state" id="stage-state">准备就绪</div>
+                  <div class="stage-time" id="duration">00:00:00</div>
+                  <div class="stage-file" id="stage-file">选择设置后开始录制</div>
+                </div>
+              </div>
+              <div class="control-actions">
+                <button class="btn btn-primary btn-lg" id="btn-record">
+                  <span class="rec-dot"></span> 开始录制
+                </button>
+                <button class="btn btn-secondary btn-lg" id="btn-pause" disabled>⏸ 暂停</button>
+                <button class="btn btn-danger btn-lg" id="btn-stop" disabled>■ 停止</button>
+              </div>
+              <div class="hotkey-tip" id="hotkey-tip"></div>
+            </div>
+          </div>
+
+          <div class="col-side">
+            <!-- 音频 -->
+            <div class="card">
+              <div class="card-title">声音输入</div>
+              <label class="field-label">麦克风</label>
+              <select id="audio-mic" class="select"><option value="">不录制麦克风</option></select>
+              <label class="field-label">系统声音 / 立体声混音</label>
+              <select id="audio-system" class="select"><option value="">不录制系统声音</option></select>
+              <p class="hint-text">若需收录系统声音，请在 Windows 声音设置中启用「立体声混音」，或使用虚拟声卡。</p>
+            </div>
+
+            <!-- 输出 -->
+            <div class="card">
+              <div class="card-title">输出设置</div>
+              <label class="field-label">输出格式</label>
+              <div class="segment" id="format-seg">
+                <button class="seg active" data-format="mp4">MP4 视频</button>
+                <button class="seg" data-format="gif">GIF 动图</button>
+              </div>
+              <label class="field-label">画质</label>
+              <div class="segment" id="quality-seg">
+                <button class="seg" data-quality="low">流畅</button>
+                <button class="seg" data-quality="medium">标准</button>
+                <button class="seg active" data-quality="high">高清</button>
+              </div>
+              <label class="field-label">帧率</label>
+              <select id="fps" class="select">
+                <option value="15">15 FPS</option>
+                <option value="24">24 FPS</option>
+                <option value="30" selected>30 FPS</option>
+                <option value="60">60 FPS</option>
+              </select>
+            </div>
+
+            <!-- 保存位置 -->
+            <div class="card compact">
+              <div class="card-title">保存位置</div>
+              <div class="path-row">
+                <span id="output-dir" class="path-text">—</span>
+                <button class="btn btn-ghost btn-sm" id="btn-open-dir">打开</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 截图 ============ -->
+      <section class="page" id="page-capture">
+        <div class="page-head">
+          <div>
+            <h1>截图</h1>
+            <p class="subtitle">快速捕获当前屏幕，保存为 PNG 图片</p>
+          </div>
+        </div>
+        <div class="card capture-card">
+          <div class="capture-visual">
+            <div class="capture-icon">▣</div>
+            <h2>一键截取屏幕</h2>
+            <p>按照当前选择的捕获模式截取画面，支持全屏与自定义区域。</p>
+            <button class="btn btn-primary btn-lg" id="btn-shot">📷 立即截图</button>
+            <div class="hotkey-tip" id="shot-hotkey-tip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 文件库 ============ -->
+      <section class="page" id="page-library">
+        <div class="page-head">
+          <div>
+            <h1>文件库</h1>
+            <p class="subtitle">本次会话生成的录制、GIF 与截图</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-open-lib-dir">打开文件夹</button>
+        </div>
+        <div class="card">
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ============ 设置 ============ -->
+      <section class="page" id="page-settings">
+        <div class="page-head">
+          <div>
+            <h1>设置</h1>
+            <p class="subtitle">快捷键、编码器与偏好设置</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">全局快捷键</div>
+          <p class="hint-text" style="margin-top:-6px">点击输入框后按下组合键即可录制；快捷键在软件后台时同样有效。</p>
+          <div class="shortcut-grid">
+            <div class="shortcut-row">
+              <span class="shortcut-label">开始录制</span>
+              <input class="shortcut-input" data-action="start" readonly>
+              <button class="btn btn-ghost btn-sm sc-clear" data-action="start">清除</button>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-label">停止录制</span>
+              <input class="shortcut-input" data-action="stop" readonly>
+              <button class="btn btn-ghost btn-sm sc-clear" data-action="stop">清除</button>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-label">暂停 / 继续</span>
+              <input class="shortcut-input" data-action="pause" readonly>
+              <button class="btn btn-ghost btn-sm sc-clear" data-action="pause">清除</button>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-label">截图</span>
+              <input class="shortcut-input" data-action="screenshot" readonly>
+              <button class="btn btn-ghost btn-sm sc-clear" data-action="screenshot">清除</button>
+            </div>
+          </div>
+          <div id="shortcut-warning" class="warning-box" style="display:none"></div>
+          <button class="btn btn-secondary btn-sm" id="btn-save-shortcuts">保存快捷键</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">编码器</div>
+          <div class="ffmpeg-row">
+            <input id="ffmpeg-path" class="text-input" readonly placeholder="未检测到 ffmpeg">
+            <button class="btn btn-secondary btn-sm" id="btn-ffmpeg-path">浏览</button>
+            <button class="btn btn-ghost btn-sm" id="btn-ffmpeg-detect">自动检测</button>
+          </div>
+          <p class="hint-text">软件依赖 ffmpeg 进行编码。若未自动检测到，请手动选择 ffmpeg.exe。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">通用</div>
+          <div class="ffmpeg-row">
+            <input id="setting-out-dir" class="text-input" readonly>
+            <button class="btn btn-secondary btn-sm" id="btn-change-dir">更改</button>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btn-reset" style="margin-top:14px">恢复默认设置</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 状态栏 -->
+  <footer class="statusbar">
+    <span class="status-left"><span class="status-dot" id="status-dot"></span><span id="status-text">就绪</span></span>
+    <span class="status-right" id="status-right">支持 MP4 · GIF · PNG</span>
+  </footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
